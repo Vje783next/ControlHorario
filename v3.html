@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Horario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & TOKENS ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --font-base: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+
+  --color-bg:          #f0ede8;
+  --color-surface:     #faf9f7;
+  --color-surface-2:   #f0ede8;
+  --color-border:      #e2ddd7;
+  --color-border-2:    #ccc8c0;
+
+  --color-text-primary:   #1a1816;
+  --color-text-secondary: #6b6760;
+  --color-text-muted:     #9e9b96;
+
+  --color-accent:      #1a1816;
+  --color-accent-text: #faf9f7;
+
+  --color-worked:        #d4edda;
+  --color-worked-text:   #1e6b3a;
+  --color-worked-border: #a8d5b5;
+
+  --color-free:        #fde8c8;
+  --color-free-text:   #8a4e0a;
+  --color-free-border: #f0c080;
+
+  --color-selected:        #dbeafe;
+  --color-selected-border: #3b82f6;
+  --color-today-dot:       #3b82f6;
+
+  --color-danger:        #dc2626;
+  --color-danger-bg:     #fef2f2;
+  --color-danger-border: #fca5a5;
+  --color-success:       #16a34a;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.18), 0 4px 16px rgba(0,0,0,.08);
+
+  --header-h: 60px;
+}
+
+/* ─── DARK MODE ───────────────────────────────────────────── */
+[data-theme="dark"] {
+  --color-bg:          #111110;
+  --color-surface:     #1c1b19;
+  --color-surface-2:   #252422;
+  --color-border:      #2e2c29;
+  --color-border-2:    #3d3b37;
+  --color-text-primary:   #f0ede8;
+  --color-text-secondary: #9e9b96;
+  --color-text-muted:     #6b6760;
+  --color-accent:      #f0ede8;
+  --color-accent-text: #1a1816;
+  --color-worked:        #1a3826;
+  --color-worked-text:   #6fcf97;
+  --color-worked-border: #2d5c3e;
+  --color-free:        #3a2a10;
+  --color-free-text:   #f0a960;
+  --color-free-border: #5a3e18;
+  --color-selected:        #1a2c4a;
+  --color-selected-border: #3b82f6;
+  --color-danger-bg:     #2d1515;
+  --color-danger-border: #7f1d1d;
+  --shadow-md: 0 4px 12px rgba(0,0,0,.3);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.5), 0 4px 16px rgba(0,0,0,.3);
+}
+
+/* ─── BASE: full-viewport no-scroll layout ────────────────── */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-base);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  transition: background .2s, color .2s;
+}
+
+/* ─── APP SHELL ───────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── APP HEADER ──────────────────────────────────────────── */
+.app-header {
+  height: var(--header-h);
+  min-height: var(--header-h);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.app-header__logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+
+.app-header__logo-icon {
+  width: 32px; height: 32px;
+  background: var(--color-accent);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.app-header__logo-icon svg { display: block; }
+
+.app-header__logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+.app-header__logo-name { font-size: 14px; font-weight: 600; color: var(--color-text-primary); letter-spacing: -.2px; }
+.app-header__logo-sub  { font-size: 11px; color: var(--color-text-muted); }
+
+.app-header__actions { display: flex; align-items: center; gap: 6px; }
+
+.app-header__user { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); display: none; }
+@media (min-width: 480px) { .app-header__user { display: block; } }
+
+.btn-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  flex-shrink: 0;
+}
+.btn-icon:hover { background: var(--color-surface-2); color: var(--color-text-primary); }
+.btn-icon--active { background: var(--color-surface-2); color: var(--color-text-primary); }
+
+/* ─── APP BODY: flex row, fills remaining height ──────────── */
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────────── */
+.app-sidebar {
+  width: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: width .25s ease;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+}
+.app-sidebar--open { width: 260px; }
+
+.app-sidebar__inner {
+  width: 260px;
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.free-panel__title {
+  font-size: 13px; font-weight: 600;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+  color: var(--color-text-primary);
+}
+
+.free-panel__badge {
+  font-size: 11px; font-weight: 600;
+  background: var(--color-free);
+  color: var(--color-free-text);
+  border: 1px solid var(--color-free-border);
+  border-radius: 20px; padding: 2px 8px;
+}
+
+.free-panel__empty { font-size: 12px; color: var(--color-text-muted); text-align: center; padding: 16px 0; }
+
+.free-panel__list { display: flex; flex-direction: column; gap: 5px; }
+
+.free-panel__item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--color-free); border: 1px solid var(--color-free-border);
+  border-radius: var(--radius-sm); padding: 7px 9px;
+}
+
+.free-panel__item-date { font-size: 12px; font-weight: 500; color: var(--color-free-text); }
+.free-panel__item-type { font-size: 10px; color: var(--color-free-text); opacity: .7; }
+.free-panel__item--auto { opacity: .7; }
+
+.btn-remove {
+  background: none; border: none; cursor: pointer;
+  color: var(--color-free-text); opacity: .5; font-size: 12px;
+  padding: 2px 4px; border-radius: 3px; line-height: 1;
+}
+.btn-remove:hover { opacity: 1; background: var(--color-free-border); }
+.free-panel__item--auto .btn-remove { display: none; }
+
+/* ─── MAIN: fills remaining space, no scroll ─────────────── */
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+@media (min-width: 640px) { .app-main { padding: 16px 20px; gap: 12px; } }
+
+/* ─── CALENDAR HEADER ─────────────────────────────────────── */
+.calendar-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.calendar-header__left { display: flex; align-items: center; gap: 10px; }
+
+.calendar-header__title {
+  font-size: 17px; font-weight: 600; letter-spacing: -.3px;
+  color: var(--color-text-primary);
+}
+
+.calendar-header__nav { display: flex; gap: 5px; }
+.calendar-header__right { display: flex; align-items: center; gap: 6px; }
+
+.btn-nav {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer; font-size: 13px;
+  transition: background .15s;
+}
+.btn-nav:hover { background: var(--color-surface-2); }
+
+.btn-export {
+  display: flex; align-items: center; gap: 5px;
+  padding: 0 10px; height: 30px;
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px; font-weight: 500; font-family: var(--font-base);
+  cursor: pointer; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.btn-export:hover { background: var(--color-surface-2); color: var(--color-text-primary); }
+.btn-export svg { flex-shrink: 0; }
+
+/* ─── STATS ───────────────────────────────────────────────── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stats__item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+}
+
+.stats__label {
+  font-size: 10px; color: var(--color-text-muted);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px;
+}
+
+.stats__value {
+  font-size: 18px; font-weight: 600; font-family: var(--font-mono);
+  color: var(--color-text-primary);
+}
+.stats__value--danger { color: var(--color-danger); }
+
+/* ─── CALENDAR WEEKDAYS ───────────────────────────────────── */
+.calendar__weekdays {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 3px; flex-shrink: 0;
+}
+
+.calendar__weekday {
+  text-align: center; font-size: 10px; font-weight: 500;
+  color: var(--color-text-muted);
+  text-transform: uppercase; letter-spacing: .3px;
+  padding: 3px 0;
+}
+.calendar__weekday--weekend { color: var(--color-free-text); }
+
+/* ─── CALENDAR GRID: fills remaining height ───────────────── */
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+}
+
+.calendar__cell {
+  border-radius: var(--radius-sm);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1px;
+  user-select: none;
+  transition: border-color .15s, background .15s;
+  overflow: hidden;
+}
+
+.calendar__cell--empty { background: transparent; }
+
+.calendar__cell--day {
+  background: var(--color-surface-2);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.calendar__cell--day:hover { border-color: var(--color-border-2); }
+.calendar__cell--worked { background: var(--color-worked); border-color: var(--color-worked-border); }
+.calendar__cell--free   { background: var(--color-free);   border-color: var(--color-free-border); cursor: pointer; }
+.calendar__cell--selected { border: 2px solid var(--color-selected-border) !important; background: var(--color-selected); }
+
+.calendar__cell--today .calendar__day-num::after {
+  content: ''; display: block;
+  width: 3px; height: 3px;
+  background: var(--color-today-dot);
+  border-radius: 50%; margin: 1px auto 0;
+}
+
+.calendar__day-num {
+  font-size: clamp(10px, 1.4vw, 13px);
+  font-weight: 500; line-height: 1;
+  color: var(--color-text-primary);
+}
+.calendar__cell--free   .calendar__day-num { color: var(--color-free-text); }
+.calendar__cell--worked .calendar__day-num { color: var(--color-worked-text); }
+
+.calendar__day-hours {
+  font-size: clamp(8px, 1vw, 10px);
+  font-family: var(--font-mono);
+  color: var(--color-worked-text);
+}
+
+.calendar__day-tag {
+  font-size: clamp(7px, .9vw, 9px);
+  font-weight: 600; text-transform: uppercase; letter-spacing: .2px;
+  color: var(--color-free-text);
+}
+
+/* ─── LEGEND ──────────────────────────────────────────────── */
+.legend {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding-top: 8px; border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.legend__item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-secondary); }
+
+.legend__dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.legend__dot--worked   { background: var(--color-worked);   border: 1px solid var(--color-worked-border); }
+.legend__dot--free     { background: var(--color-free);     border: 1px solid var(--color-free-border); }
+.legend__dot--selected { background: var(--color-selected); border: 1px solid var(--color-selected-border); }
+
+/* ─── MODAL BASE ──────────────────────────────────────────── */
+.modal {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease;
+}
+.modal--visible { opacity: 1; pointer-events: all; }
+
+.modal__overlay {
+  position: absolute; inset: 0;
+  background: rgba(10,9,8,.5); cursor: pointer;
+}
+
+.modal__box {
+  position: relative; z-index: 1;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+  padding: 22px; width: 100%; max-width: 420px;
+  transform: translateY(10px) scale(.98);
+  transition: transform .2s ease;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+.modal--visible .modal__box { transform: translateY(0) scale(1); }
+
+/* ─── MODAL HEADER shared ─────────────────────────────────── */
+.modal__header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 18px;
+}
+.modal__title { font-size: 15px; font-weight: 600; color: var(--color-text-primary); }
+
+.btn-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; font-size: 15px; line-height: 1;
+  color: var(--color-text-muted); background: none;
+  border: 1px solid var(--color-border-2); border-radius: var(--radius-sm); cursor: pointer;
+}
+.btn-close:hover { background: var(--color-surface-2); color: var(--color-text-primary); }
+
+/* ─── EDIT MODAL ──────────────────────────────────────────── */
+.edit-panel__checkbox-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 0; border-bottom: 1px solid var(--color-border); margin-bottom: 14px;
+}
+.edit-panel__checkbox-row input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--color-free-text); }
+.edit-panel__checkbox-label { font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+.edit-panel__checkbox-label--active { color: var(--color-free-text); font-weight: 600; }
+
+.edit-panel__hours { display: flex; flex-direction: column; gap: 10px; }
+.edit-panel__row   { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.edit-panel__label { font-size: 12px; color: var(--color-text-secondary); min-width: 52px; }
+
+.edit-panel__select {
+  flex: 1; min-width: 90px; font-size: 13px; font-family: var(--font-mono);
+  padding: 7px 8px; border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-primary);
+}
+
+.btn-save {
+  padding: 8px 18px; font-size: 13px; font-weight: 600;
+  background: var(--color-accent); color: var(--color-accent-text);
+  border: none; border-radius: var(--radius-sm); cursor: pointer; transition: opacity .15s;
+}
+.btn-save:disabled { opacity: .35; cursor: default; }
+.btn-save:not(:disabled):hover { opacity: .8; }
+
+.edit-panel__msg { font-size: 12px; min-height: 16px; }
+.edit-panel__msg--error   { color: var(--color-danger); }
+.edit-panel__msg--success { color: var(--color-success); }
+.edit-panel__info { font-size: 12px; color: var(--color-text-muted); }
+
+.edit-panel__free-notice {
+  font-size: 13px; color: var(--color-free-text);
+  background: var(--color-free); border: 1px solid var(--color-free-border);
+  border-radius: var(--radius-sm); padding: 10px 12px; display: none;
+}
+
+/* ─── CONFIRM MODAL ───────────────────────────────────────── */
+.confirm__body {
+  font-size: 14px; color: var(--color-text-secondary);
+  line-height: 1.5; margin-bottom: 20px;
+}
+.confirm__body strong { color: var(--color-text-primary); }
+
+.confirm__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.btn-danger {
+  padding: 8px 16px; font-size: 13px; font-weight: 600;
+  background: var(--color-danger); color: #fff;
+  border: none; border-radius: var(--radius-sm); cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-danger:hover { opacity: .85; }
+
+/* ─── SETTINGS MODAL ──────────────────────────────────────── */
+.settings__section { margin-bottom: 18px; }
+.settings__section-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .6px; color: var(--color-text-muted); margin-bottom: 8px;
+}
+.settings__field { display: flex; flex-direction: column; gap: 5px; }
+.settings__field label { font-size: 13px; color: var(--color-text-secondary); }
+.settings__input {
+  padding: 8px 10px; font-size: 14px; font-family: var(--font-base);
+  border: 1px solid var(--color-border-2); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text-primary);
+  outline: none; transition: border-color .15s;
+}
+.settings__input:focus { border-color: var(--color-selected-border); }
+
+.settings__toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--color-border);
+}
+.settings__toggle-row:last-child { border-bottom: none; }
+.settings__toggle-label { font-size: 14px; color: var(--color-text-primary); }
+.settings__toggle-sub   { font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
+
+.toggle { position: relative; width: 38px; height: 20px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle__track {
+  position: absolute; inset: 0;
+  background: var(--color-border-2); border-radius: 10px;
+  cursor: pointer; transition: background .2s;
+}
+.toggle__track::after {
+  content: ''; position: absolute;
+  width: 14px; height: 14px; left: 3px; top: 3px;
+  background: white; border-radius: 50%; transition: transform .2s;
+}
+.toggle input:checked + .toggle__track { background: var(--color-accent); }
+.toggle input:checked + .toggle__track::after { transform: translateX(18px); }
+
+.settings__days-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 5px; margin-top: 6px;
+}
+.settings__day-btn {
+  display: flex; align-items: center; justify-content: center;
+  padding: 7px 3px;
+  border: 1px solid var(--color-border-2); border-radius: var(--radius-sm);
+  background: var(--color-surface-2); cursor: pointer;
+  font-size: 10px; font-weight: 500; color: var(--color-text-secondary);
+  transition: background .15s, border-color .15s, color .15s;
+}
+.settings__day-btn--active {
+  background: var(--color-free); border-color: var(--color-free-border); color: var(--color-free-text);
+}
+
+.settings__footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border);
+}
+.btn-secondary {
+  padding: 7px 14px; font-size: 13px; font-weight: 500;
+  background: none; color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-2); border-radius: var(--radius-sm); cursor: pointer;
+}
+.btn-secondary:hover { background: var(--color-surface-2); }
+
+/* ─── PRINT / PDF ─────────────────────────────────────────── */
+@media print {
+  body { overflow: visible; background: white; font-family: sans-serif; }
+  .app-shell { height: auto; overflow: visible; }
+  .app-header, .app-sidebar, .calendar-header__nav,
+  .calendar-header__right, .legend, .modal { display: none !important; }
+  .app-body { display: block; }
+  .app-main { overflow: visible; padding: 0; gap: 8px; }
+  .calendar__grid { flex: none; height: auto; }
+  .calendar__cell { min-height: 52px; }
+  .stats__value { font-size: 16px; }
+  @page { margin: 1.5cm; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+<!-- ─── HEADER ─────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="app-header__logo">
+    <div class="app-header__logo-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <rect x="2" y="4" width="14" height="12" rx="2" stroke="#faf9f7" stroke-width="1.5"/>
+        <path d="M6 2v3M12 2v3" stroke="#faf9f7" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M2 8h14" stroke="#faf9f7" stroke-width="1.5"/>
+        <rect x="5" y="11" width="2" height="2" rx=".5" fill="#faf9f7"/>
+        <rect x="8" y="11" width="2" height="2" rx=".5" fill="#faf9f7"/>
+        <rect x="11" y="11" width="2" height="2" rx=".5" fill="#faf9f7"/>
+      </svg>
+    </div>
+    <div class="app-header__logo-text">
+      <span class="app-header__logo-name">Control Horario</span>
+      <span class="app-header__logo-sub">Registro de jornada</span>
+    </div>
+  </div>
+  <div class="app-header__actions">
+    <span class="app-header__user" id="headerUser"></span>
+    <button class="btn-icon" id="btnSettings" title="Ajustes">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1v2M8 13v2M1 8h2M13 8h2M2.93 2.93l1.41 1.41M11.66 11.66l1.41 1.41M2.93 13.07l1.41-1.41M11.66 4.34l1.41-1.41" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button class="btn-icon" id="btnSidebar" title="Días libres">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="2" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M1 6h14" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="4.5" cy="10" r="1" fill="currentColor"/>
+        <circle cx="8" cy="10" r="1" fill="currentColor"/>
+        <circle cx="11.5" cy="10" r="1" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ─── BODY ───────────────────────────────────────────────── -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="app-sidebar__inner">
+      <div class="free-panel__title">
+        Días libres <span class="free-panel__badge" id="freeBadge">0</span>
+      </div>
+      <div id="freePanelContent"><p class="free-panel__empty">No hay días libres este mes.</p></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="app-main">
+
+    <div class="calendar-header">
+      <div class="calendar-header__left">
+        <nav class="calendar-header__nav">
+          <button class="btn-nav" id="prev">&#8592;</button>
+          <button class="btn-nav" id="next">&#8594;</button>
+        </nav>
+        <h1 class="calendar-header__title" id="monthTitle"></h1>
+      </div>
+      <div class="calendar-header__right">
+        <button class="btn-export" id="btnExportPDF" title="Exportar PDF">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+            <rect x="2" y="1" width="10" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M4 5h6M4 7.5h6M4 10h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          PDF
+        </button>
+        <button class="btn-export" id="btnExportExcel" title="Exportar Excel">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+            <rect x="1" y="1" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M5 1v12M1 5h12M1 9h12" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+          Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stats__item">
+        <div class="stats__label">Trabajados</div>
+        <div class="stats__value" id="sDays">0</div>
+      </div>
+      <div class="stats__item">
+        <div class="stats__label">Horas mes</div>
+        <div class="stats__value" id="sMonth">0 h</div>
+      </div>
+      <div class="stats__item">
+        <div class="stats__label">Selección</div>
+        <div class="stats__value" id="sSel">0 h</div>
+      </div>
+    </div>
+
+    <div class="calendar__weekdays" id="weekdays"></div>
+    <div class="calendar__grid" id="grid"></div>
+
+    <div class="legend">
+      <div class="legend__item"><span class="legend__dot legend__dot--worked"></span> Trabajado</div>
+      <div class="legend__item"><span class="legend__dot legend__dot--free"></span> Libre</div>
+      <div class="legend__item"><span class="legend__dot legend__dot--selected"></span> Seleccionado</div>
+    </div>
+
+  </main>
+</div><!-- /app-body -->
+</div><!-- /app-shell -->
+
+<!-- ─── MODAL: EDIT ────────────────────────────────────────── -->
+<div class="modal" id="editModal">
+  <div class="modal__overlay" id="editOverlay"></div>
+  <div class="modal__box">
+    <div class="modal__header">
+      <span class="modal__title" id="editTitle"></span>
+      <button class="btn-close" id="btnCloseEdit">&#x2715;</button>
+    </div>
+    <div class="edit-panel__checkbox-row">
+      <input type="checkbox" id="chkFree">
+      <label class="edit-panel__checkbox-label" for="chkFree" id="chkLabel">Día libre</label>
+    </div>
+    <div class="edit-panel__hours" id="hoursBlock">
+      <div class="edit-panel__row">
+        <span class="edit-panel__label">Entrada</span>
+        <select class="edit-panel__select" id="startSel"></select>
+        <span class="edit-panel__label">Salida</span>
+        <select class="edit-panel__select" id="endSel"></select>
+      </div>
+      <div class="edit-panel__row">
+        <button class="btn-save" id="saveBtn">Guardar</button>
+        <span class="edit-panel__msg" id="msgEl"></span>
+      </div>
+      <div class="edit-panel__info" id="infoEl"></div>
+    </div>
+    <div class="edit-panel__free-notice" id="freeNotice"></div>
+  </div>
+</div>
+
+<!-- ─── MODAL: CONFIRM DELETE ─────────────────────────────── -->
+<div class="modal" id="confirmModal">
+  <div class="modal__overlay" id="confirmOverlay"></div>
+  <div class="modal__box">
+    <div class="modal__header">
+      <span class="modal__title">Confirmar cambio</span>
+      <button class="btn-close" id="btnCloseConfirm">&#x2715;</button>
+    </div>
+    <p class="confirm__body" id="confirmBody"></p>
+    <div class="confirm__actions">
+      <button class="btn-secondary" id="btnConfirmCancel">Cancelar</button>
+      <button class="btn-danger"    id="btnConfirmOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL: SETTINGS ───────────────────────────────────── -->
+<div class="modal" id="settingsModal">
+  <div class="modal__overlay" id="settingsOverlay"></div>
+  <div class="modal__box">
+    <div class="modal__header">
+      <span class="modal__title">Ajustes</span>
+      <button class="btn-close" id="btnCloseSettings">&#x2715;</button>
+    </div>
+    <div class="settings__section">
+      <div class="settings__section-label">Cuenta</div>
+      <div class="settings__field">
+        <label for="inputUsername">Nombre de usuario</label>
+        <input class="settings__input" type="text" id="inputUsername" placeholder="Tu nombre" maxlength="40">
+      </div>
+    </div>
+    <div class="settings__section">
+      <div class="settings__section-label">Apariencia</div>
+      <div class="settings__toggle-row">
+        <div>
+          <div class="settings__toggle-label">Modo oscuro</div>
+          <div class="settings__toggle-sub">Activar tema oscuro</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="chkDarkMode">
+          <span class="toggle__track"></span>
+        </label>
+      </div>
+    </div>
+    <div class="settings__section">
+      <div class="settings__section-label">Días libres fijos todo el año</div>
+      <div class="settings__days-grid" id="settingsDaysGrid"></div>
+    </div>
+    <div class="settings__footer">
+      <button class="btn-secondary" id="btnCancelSettings">Cancelar</button>
+      <button class="btn-save"      id="btnSaveSettings">Guardar ajustes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── STORAGE ─────────────────────────────────────────────── */
+const STORAGE_KEY = "controlHorario_v7";
+let data = { records: {}, free: {} };
+let cfg  = { username: "", darkMode: false, freeDOW: [4, 5] };
+
+try {
+  const s = localStorage.getItem(STORAGE_KEY);
+  if (s) {
+    const p = JSON.parse(s);
+    data = p.data || { records: {}, free: {} };
+    cfg  = { ...cfg, ...(p.cfg || {}) };
+    if (!data.free) data.free = {};
+  }
+} catch(e) {}
+
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ data, cfg })); } catch(e) {}
+}
+
+/* ─── CONSTANTS ───────────────────────────────────────────── */
+const MONTH_NAMES     = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const WEEK_DAYS_LONG  = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const WEEK_DAYS_SHORT = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+
+/* ─── STATE ───────────────────────────────────────────────── */
+const now = new Date();
+let viewMonth   = now.getMonth();
+let viewYear    = now.getFullYear();
+let selected    = new Set();
+let sidebarOpen = false;
+let tempCfg     = {};
+
+/* ─── DOM REFS ────────────────────────────────────────────── */
+const monthTitle    = document.getElementById("monthTitle");
+const gridEl        = document.getElementById("grid");
+const weekdaysEl    = document.getElementById("weekdays");
+const editModal     = document.getElementById("editModal");
+const editTitle     = document.getElementById("editTitle");
+const chkFree       = document.getElementById("chkFree");
+const chkLabel      = document.getElementById("chkLabel");
+const hoursBlock    = document.getElementById("hoursBlock");
+const freeNotice    = document.getElementById("freeNotice");
+const startSel      = document.getElementById("startSel");
+const endSel        = document.getElementById("endSel");
+const saveBtn       = document.getElementById("saveBtn");
+const msgEl         = document.getElementById("msgEl");
+const infoEl        = document.getElementById("infoEl");
+const settingsModal = document.getElementById("settingsModal");
+const confirmModal  = document.getElementById("confirmModal");
+const inputUsername = document.getElementById("inputUsername");
+const chkDarkMode   = document.getElementById("chkDarkMode");
+const appSidebar    = document.getElementById("appSidebar");
+const btnSidebar    = document.getElementById("btnSidebar");
+
+/* ─── APPLY CONFIG ────────────────────────────────────────── */
+function applyConfig() {
+  document.documentElement.setAttribute("data-theme", cfg.darkMode ? "dark" : "");
+  document.getElementById("headerUser").textContent = cfg.username ? `Hola, ${cfg.username}` : "";
+  rebuildWeekdays();
+}
+
+/* ─── BUILD HOUR SELECTS ──────────────────────────────────── */
+for (let h = 6; h < 24; h++) {
+  for (let m = 0; m < 60; m += 30) {
+    const val = h + m / 60;
+    const txt = `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+    [startSel, endSel].forEach(sel => {
+      const o = document.createElement("option");
+      o.value = val; o.textContent = txt; sel.appendChild(o);
+    });
+  }
+}
+
+/* ─── WEEKDAYS HEADER ─────────────────────────────────────── */
+function rebuildWeekdays() {
+  weekdaysEl.innerHTML = "";
+  WEEK_DAYS_SHORT.forEach((d, i) => {
+    const el = document.createElement("div");
+    el.className = "calendar__weekday" + (cfg.freeDOW.includes(i) ? " calendar__weekday--weekend" : "");
+    el.textContent = d;
+    weekdaysEl.appendChild(el);
+  });
+}
+
+/* ─── HELPERS ─────────────────────────────────────────────── */
+function dayKey(y, m, d) { return `${y}-${m}-${d}`; }
+function getDOW(y, m, d) { const js = new Date(y,m,d).getDay(); return js===0?6:js-1; }
+function isAutoFree(y, m, d) { return cfg.freeDOW.includes(getDOW(y,m,d)); }
+function isDayFree(k, y, m, d) { return !!data.free[k] || isAutoFree(y,m,d); }
+
+/* ─── CONFIRM HELPER ──────────────────────────────────────── */
+let confirmCallback = null;
+
+function showConfirm(message, onConfirm) {
+  document.getElementById("confirmBody").innerHTML = message;
+  confirmCallback = onConfirm;
+  confirmModal.classList.add("modal--visible");
+}
+
+function closeConfirm() {
+  confirmModal.classList.remove("modal--visible");
+  confirmCallback = null;
+}
+
+document.getElementById("btnConfirmOk").addEventListener("click", () => {
+  closeConfirm();
+  if (confirmCallback) confirmCallback();
+});
+["btnCloseConfirm","btnConfirmCancel"].forEach(id =>
+  document.getElementById(id).addEventListener("click", closeConfirm)
+);
+document.getElementById("confirmOverlay").addEventListener("click", closeConfirm);
+
+/* ─── RENDER CALENDAR ─────────────────────────────────────── */
+function render() {
+  gridEl.innerHTML = "";
+  monthTitle.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+
+  let first = new Date(viewYear, viewMonth, 1).getDay();
+  first = first === 0 ? 6 : first - 1;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const today = new Date();
+
+  for (let i = 0; i < first; i++) {
+    const e = document.createElement("div");
+    e.className = "calendar__cell calendar__cell--empty";
+    gridEl.appendChild(e);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const k      = dayKey(viewYear, viewMonth, d);
+    const free   = isDayFree(k, viewYear, viewMonth, d);
+    const auto   = isAutoFree(viewYear, viewMonth, d);
+    const worked = !!data.records[k] && !free;
+    const sel    = selected.has(k);
+    const isToday = today.getDate()===d && today.getMonth()===viewMonth && today.getFullYear()===viewYear;
+
+    let cls = "calendar__cell calendar__cell--day";
+    if (free)    cls += " calendar__cell--free";
+    if (worked)  cls += " calendar__cell--worked";
+    if (sel)     cls += " calendar__cell--selected";
+    if (isToday) cls += " calendar__cell--today";
+
+    const el = document.createElement("div");
+    el.className = cls;
+
+    const numEl = document.createElement("div");
+    numEl.className = "calendar__day-num";
+    numEl.textContent = d;
+    el.appendChild(numEl);
+
+    if (free) {
+      const tag = document.createElement("div");
+      tag.className = "calendar__day-tag";
+      tag.textContent = auto ? "libre" : "libre";
+      el.appendChild(tag);
+    } else if (worked) {
+      const hEl = document.createElement("div");
+      hEl.className = "calendar__day-hours";
+      hEl.textContent = data.records[k].hours.toFixed(1) + "h";
+      el.appendChild(hEl);
+    }
+
+    el.addEventListener("click", () => {
+      if (selected.has(k)) selected.delete(k);
+      else selected.add(k);
+      updateEditModal();
+      render();
+    });
+
+    gridEl.appendChild(el);
+  }
+
+  updateStats();
+  renderFreePanel();
+}
+
+/* ─── EDIT MODAL ──────────────────────────────────────────── */
+function updateEditModal() {
+  if (selected.size === 0) { editModal.classList.remove("modal--visible"); return; }
+  editModal.classList.add("modal--visible");
+
+  const sorted = [...selected].sort();
+
+  editTitle.textContent = selected.size === 1
+    ? (() => { const [y,m,d] = sorted[0].split("-"); return `${d} de ${MONTH_NAMES[+m]} ${y}`; })()
+    : `${selected.size} días seleccionados`;
+
+  const allManualFree   = sorted.every(k => data.free[k]);
+  const someManualFree  = sorted.some(k => data.free[k]);
+  const allActuallyFree = sorted.every(k => isDayFree(k, ...k.split("-").map(Number)));
+  const allAutoFree     = sorted.every(k => { const [y,m,d]=k.split("-").map(Number); return isAutoFree(y,m,d); });
+
+  chkFree.checked       = allManualFree;
+  chkFree.indeterminate = someManualFree && !allManualFree;
+  chkLabel.textContent  = allManualFree ? "Día libre" : someManualFree ? "Algunos días libres" : "Día libre";
+  chkLabel.className    = "edit-panel__checkbox-label" + (allManualFree ? " edit-panel__checkbox-label--active" : "");
+  chkFree.disabled      = allAutoFree;
+
+  if (allActuallyFree) {
+    hoursBlock.style.display = "none";
+    freeNotice.style.display = "block";
+    freeNotice.textContent = allAutoFree
+      ? "Día libre fijo. No se pueden registrar horas."
+      : "Marcado como libre. No se pueden registrar horas.";
+  } else {
+    hoursBlock.style.display = "flex";
+    freeNotice.style.display = "none";
+
+    const nonFree  = sorted.filter(k => !isDayFree(k, ...k.split("-").map(Number)));
+    const firstKey = nonFree[0];
+    const allSame  = nonFree.every(k =>
+      data.records[k] &&
+      data.records[k].start === data.records[firstKey]?.start &&
+      data.records[k].end   === data.records[firstKey]?.end
+    );
+    startSel.value    = (allSame && data.records[firstKey]) ? data.records[firstKey].start : "9";
+    endSel.value      = (allSame && data.records[firstKey]) ? data.records[firstKey].end   : "17";
+    msgEl.textContent = ""; msgEl.className = "edit-panel__msg";
+
+    if (selected.size > 1) {
+      const freeCount = sorted.length - nonFree.length;
+      const total = nonFree.reduce((a,k) => a+(data.records[k]?.hours||0), 0);
+      infoEl.textContent = freeCount > 0
+        ? `${freeCount} libre${freeCount>1?"s":""} excluido${freeCount>1?"s":""}. Total: ${total.toFixed(1)} h`
+        : `Total: ${total.toFixed(1)} h`;
+    } else { infoEl.textContent = ""; }
+  }
+}
+
+/* ─── CHECKBOX: MANUAL FREE ───────────────────────────────── */
+chkFree.addEventListener("change", () => {
+  if (chkFree.checked) {
+    // Marking as free: confirm if any selected day already has records
+    const withRecords = [...selected].filter(k => data.records[k]);
+    if (withRecords.length > 0) {
+      const n = withRecords.length;
+      showConfirm(
+        `Se borrarán las horas registradas de <strong>${n} día${n>1?"s":""}</strong>. ¿Continuar?`,
+        () => {
+          [...selected].forEach(k => { data.free[k] = true; delete data.records[k]; });
+          persist(); updateStats(); renderFreePanel(); render();
+        }
+      );
+      // Revert checkbox visually until confirmed
+      chkFree.checked = false;
+      return;
+    }
+    [...selected].forEach(k => { data.free[k] = true; delete data.records[k]; });
+  } else {
+    [...selected].forEach(k => delete data.free[k]);
+  }
+  persist(); updateStats(); renderFreePanel(); render();
+});
+
+/* ─── SAVE HOURS ──────────────────────────────────────────── */
+saveBtn.addEventListener("click", () => {
+  const s = parseFloat(startSel.value);
+  const e = parseFloat(endSel.value);
+  if (e <= s) {
+    msgEl.textContent = "La salida debe ser posterior a la entrada.";
+    msgEl.className   = "edit-panel__msg edit-panel__msg--error";
+    return;
+  }
+  const hours   = e - s;
+  const targets = [...selected].filter(k => !isDayFree(k, ...k.split("-").map(Number)));
+
+  // Confirm only if overwriting existing records with different hours
+  const overwriting = targets.filter(k =>
+    data.records[k] && (data.records[k].start !== startSel.value || data.records[k].end !== endSel.value)
+  );
+
+  const doSave = () => {
+    targets.forEach(k => { data.records[k] = { start: startSel.value, end: endSel.value, hours }; });
+    persist();
+    closeEditModal();
+  };
+
+  if (overwriting.length > 0) {
+    showConfirm(
+      `Se sobreescribirán los registros de <strong>${overwriting.length} día${overwriting.length>1?"s":""}</strong>. ¿Continuar?`,
+      doSave
+    );
+  } else {
+    doSave();
+  }
+});
+
+[startSel, endSel].forEach(s => s.addEventListener("change", () => {
+  msgEl.textContent = ""; msgEl.className = "edit-panel__msg";
+}));
+
+function closeEditModal() {
+  selected.clear();
+  editModal.classList.remove("modal--visible");
+  updateStats(); render();
+}
+
+document.getElementById("btnCloseEdit").addEventListener("click", closeEditModal);
+document.getElementById("editOverlay").addEventListener("click", closeEditModal);
+
+/* ─── FREE PANEL: confirm remove ─────────────────────────── */
+function confirmRemoveFreeDay(k) {
+  showConfirm(
+    `¿Quitar el día libre de este día?`,
+    () => {
+      delete data.free[k];
+      persist(); renderFreePanel(); render(); updateEditModal();
+    }
+  );
+}
+
+/* ─── STATS ───────────────────────────────────────────────── */
+function updateStats() {
+  const prefix     = `${viewYear}-${viewMonth}-`;
+  const monthKeys  = Object.keys(data.records).filter(k => k.startsWith(prefix) && !isDayFree(k,...k.split("-").map(Number)));
+  const monthHours = monthKeys.reduce((a,k) => a+data.records[k].hours, 0);
+  const selHours   = [...selected].filter(k => !isDayFree(k,...k.split("-").map(Number))).reduce((a,k) => a+(data.records[k]?.hours||0), 0);
+
+  document.getElementById("sDays").textContent  = monthKeys.length;
+  document.getElementById("sMonth").textContent = monthHours.toFixed(1) + " h";
+  const selEl = document.getElementById("sSel");
+  selEl.textContent = selHours.toFixed(1) + " h";
+  selEl.className   = "stats__value" + (selHours > 40 ? " stats__value--danger" : "");
+}
+
+/* ─── FREE PANEL ──────────────────────────────────────────── */
+function renderFreePanel() {
+  const content     = document.getElementById("freePanelContent");
+  const badge       = document.getElementById("freeBadge");
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const freeDays = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const k = dayKey(viewYear, viewMonth, d);
+    const auto = isAutoFree(viewYear, viewMonth, d);
+    const manual = !!data.free[k];
+    if (auto || manual) freeDays.push({ d, k, auto, manual });
+  }
+
+  badge.textContent = freeDays.length;
+
+  if (freeDays.length === 0) {
+    content.innerHTML = '<p class="free-panel__empty">No hay días libres este mes.</p>';
+    return;
+  }
+
+  const list = document.createElement("div");
+  list.className = "free-panel__list";
+
+  freeDays.forEach(({ d, k, auto, manual }) => {
+    const item = document.createElement("div");
+    item.className = "free-panel__item" + (auto && !manual ? " free-panel__item--auto" : "");
+
+    const dow = new Date(viewYear,viewMonth,d).toLocaleDateString("es-ES",{weekday:"short"});
+    const info = document.createElement("div");
+    info.style.cssText = "display:flex;flex-direction:column;gap:1px;";
+
+    const dateEl = document.createElement("div");
+    dateEl.className = "free-panel__item-date";
+    dateEl.textContent = `${dow.charAt(0).toUpperCase()+dow.slice(1)} ${d} ${MONTH_NAMES[viewMonth].slice(0,3)}`;
+
+    const typeEl = document.createElement("div");
+    typeEl.className = "free-panel__item-type";
+    typeEl.textContent = auto ? "Día fijo" : "Manual";
+
+    info.appendChild(dateEl); info.appendChild(typeEl);
+    item.appendChild(info);
+
+    if (manual) {
+      const rm = document.createElement("button");
+      rm.className = "btn-remove"; rm.title = "Quitar"; rm.textContent = "✕";
+      rm.addEventListener("click", ev => { ev.stopPropagation(); confirmRemoveFreeDay(k); });
+      item.appendChild(rm);
+    }
+
+    list.appendChild(item);
+  });
+
+  content.innerHTML = ""; content.appendChild(list);
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────────── */
+btnSidebar.addEventListener("click", () => {
+  sidebarOpen = !sidebarOpen;
+  appSidebar.classList.toggle("app-sidebar--open", sidebarOpen);
+  btnSidebar.classList.toggle("btn-icon--active", sidebarOpen);
+});
+
+/* ─── SETTINGS ────────────────────────────────────────────── */
+function buildSettingsDaysGrid() {
+  const g = document.getElementById("settingsDaysGrid");
+  g.innerHTML = "";
+  WEEK_DAYS_LONG.forEach((name, i) => {
+    const btn = document.createElement("button");
+    btn.className = "settings__day-btn" + (tempCfg.freeDOW.includes(i) ? " settings__day-btn--active" : "");
+    btn.textContent = name.slice(0,2); btn.title = name; btn.type = "button";
+    btn.addEventListener("click", () => {
+      tempCfg.freeDOW = tempCfg.freeDOW.includes(i)
+        ? tempCfg.freeDOW.filter(x => x!==i)
+        : [...tempCfg.freeDOW, i];
+      btn.classList.toggle("settings__day-btn--active", tempCfg.freeDOW.includes(i));
+    });
+    g.appendChild(btn);
+  });
+}
+
+function openSettingsModal() {
+  tempCfg = { ...cfg, freeDOW: [...cfg.freeDOW] };
+  inputUsername.value = tempCfg.username;
+  chkDarkMode.checked = tempCfg.darkMode;
+  buildSettingsDaysGrid();
+  settingsModal.classList.add("modal--visible");
+}
+
+function closeSettingsModal() { settingsModal.classList.remove("modal--visible"); }
+
+document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
+document.getElementById("btnCloseSettings").addEventListener("click", closeSettingsModal);
+document.getElementById("btnCancelSettings").addEventListener("click", closeSettingsModal);
+document.getElementById("settingsOverlay").addEventListener("click", closeSettingsModal);
+
+chkDarkMode.addEventListener("change", () => {
+  tempCfg.darkMode = chkDarkMode.checked;
+  document.documentElement.setAttribute("data-theme", chkDarkMode.checked ? "dark" : "");
+});
+
+document.getElementById("btnSaveSettings").addEventListener("click", () => {
+  cfg.username = inputUsername.value.trim();
+  cfg.darkMode = chkDarkMode.checked;
+  cfg.freeDOW  = [...tempCfg.freeDOW];
+  persist(); applyConfig(); closeSettingsModal(); render();
+});
+
+/* ─── EXPORT PDF ──────────────────────────────────────────── */
+document.getElementById("btnExportPDF").addEventListener("click", () => {
+  window.print();
+});
+
+/* ─── EXPORT EXCEL (CSV) ──────────────────────────────────── */
+document.getElementById("btnExportExcel").addEventListener("click", () => {
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const rows = [["Fecha","Día","Entrada","Salida","Horas","Estado"]];
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const k    = dayKey(viewYear, viewMonth, d);
+    const free = isDayFree(k, viewYear, viewMonth, d);
+    const date = new Date(viewYear, viewMonth, d);
+    const dow  = date.toLocaleDateString("es-ES", { weekday: "long" });
+    const dateStr = date.toLocaleDateString("es-ES");
+
+    if (free) {
+      rows.push([dateStr, dow, "-", "-", "0", "Libre"]);
+    } else if (data.records[k]) {
+      const r = data.records[k];
+      const hStr = String(Math.floor(r.start)).padStart(2,"0") + ":" +
+                   (r.start % 1 === 0.5 ? "30" : "00");
+      const eStr = String(Math.floor(r.end)).padStart(2,"0") + ":" +
+                   (r.end % 1 === 0.5 ? "30" : "00");
+      rows.push([dateStr, dow, hStr, eStr, r.hours.toFixed(1), "Trabajado"]);
+    } else {
+      rows.push([dateStr, dow, "-", "-", "0", "Sin registro"]);
+    }
+  }
+
+  // Add summary row
+  const totalHours = rows.slice(1).reduce((a, r) => a + parseFloat(r[4]), 0);
+  rows.push(["","","","Total:", totalHours.toFixed(1) + " h",""]);
+
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const bom  = "\uFEFF"; // UTF-8 BOM for Excel
+  const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url;
+  a.download = `horario_${MONTH_NAMES[viewMonth].toLowerCase()}_${viewYear}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ─── NAV ─────────────────────────────────────────────────── */
+document.getElementById("prev").addEventListener("click", () => {
+  viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  selected.clear(); render(); updateEditModal();
+});
+document.getElementById("next").addEventListener("click", () => {
+  viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  selected.clear(); render(); updateEditModal();
+});
+
+/* ─── ESCAPE ──────────────────────────────────────────────── */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (confirmModal.classList.contains("modal--visible"))  { closeConfirm(); return; }
+  if (editModal.classList.contains("modal--visible"))     { closeEditModal(); return; }
+  if (settingsModal.classList.contains("modal--visible")) { closeSettingsModal(); return; }
+});
+
+/* ─── INIT ────────────────────────────────────────────────── */
+applyConfig();
+render();
+</script>
+</body>
+</html>
